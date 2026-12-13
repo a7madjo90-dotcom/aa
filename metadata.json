@@ -1,0 +1,6 @@
+{
+  "name": "HemoTrack",
+  "description": "Hemodialysis department tracker for patient profiles, session schedules, medications, clinical monitoring, and Kt/V & URR dialysis quality calculations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

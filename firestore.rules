@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPatient(data, userId) {
+      return data.userId == userId &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+        data.mrn is string && data.mrn.size() >= 1 && data.mrn.size() <= 30 &&
+        data.age is int && data.age >= 1 && data.age <= 120 &&
+        data.sex in ['M', 'F', 'Other'] &&
+        data.dryWeightKg is number && data.dryWeightKg >= 20 && data.dryWeightKg <= 250 &&
+        data.accessType in ['AVF', 'AVG', 'CVC'] &&
+        data.accessSite is string && data.accessSite.size() <= 80 &&
+        data.dialyzerType is string && data.dialyzerType.size() <= 60 &&
+        data.shiftDays in ['MWF', 'TTS', 'Daily', 'Custom'] &&
+        data.shiftTime in ['Morning', 'Afternoon', 'Evening'] &&
+        data.stationBed is string && data.stationBed.size() <= 30 &&
+        data.targetDurationMin is int && data.targetDurationMin >= 60 && data.targetDurationMin <= 480 &&
+        data.bloodFlowMlMin is int && data.bloodFlowMlMin >= 100 && data.bloodFlowMlMin <= 600 &&
+        data.dialysateFlowMlMin is int && data.dialysateFlowMlMin >= 300 && data.dialysateFlowMlMin <= 800 &&
+        data.heparinProtocol is string && data.heparinProtocol.size() <= 100 &&
+        data.allergies is string && data.allergies.size() <= 200 &&
+        data.clinicalStatus in ['STABLE', 'WATCH', 'CRITICAL'] &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSession(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.patientId) &&
+        data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+        data.stationBed is string && data.stationBed.size() <= 30 &&
+        data.scheduledDate is string && data.scheduledDate.size() >= 8 && data.scheduledDate.size() <= 20 &&
+        data.shiftTime in ['Morning', 'Afternoon', 'Evening'] &&
+        data.status in ['SCHEDULED', 'IN_PROGRESS', 'COMPLETED', 'MISSED'] &&
+        data.preWeightKg is number && data.preWeightKg >= 0 && data.preWeightKg <= 300 &&
+        data.postWeightKg is number && data.postWeightKg >= 0 && data.postWeightKg <= 300 &&
+        data.dryWeightKg is number && data.dryWeightKg >= 0 && data.dryWeightKg <= 300 &&
+        data.ufGoalMl is int && data.ufGoalMl >= 0 && data.ufGoalMl <= 8000 &&
+        data.ufAchievedMl is int && data.ufAchievedMl >= 0 && data.ufAchievedMl <= 8000 &&
+        data.durationMin is int && data.durationMin >= 0 && data.durationMin <= 600 &&
+        data.bloodFlowMlMin is int && data.bloodFlowMlMin >= 0 && data.bloodFlowMlMin <= 600 &&
+        data.preBpSystolic is int && data.preBpSystolic >= 0 && data.preBpSystolic <= 300 &&
+        data.preBpDiastolic is int && data.preBpDiastolic >= 0 && data.preBpDiastolic <= 200 &&
+        data.postBpSystolic is int && data.postBpSystolic >= 0 && data.postBpSystolic <= 300 &&
+        data.postBpDiastolic is int && data.postBpDiastolic >= 0 && data.postBpDiastolic <= 200 &&
+        data.heartRateBpm is int && data.heartRateBpm >= 0 && data.heartRateBpm <= 250 &&
+        data.tempCelsius is number && data.tempCelsius >= 30 && data.tempCelsius <= 43 &&
+        data.preBunMgDl is number && data.preBunMgDl >= 0 && data.preBunMgDl <= 300 &&
+        data.postBunMgDl is number && data.postBunMgDl >= 0 && data.postBunMgDl <= 300 &&
+        data.urrPercent is number && data.urrPercent >= 0 && data.urrPercent <= 100 &&
+        data.spKtv is number && data.spKtv >= 0 && data.spKtv <= 5 &&
+        data.accessCondition in ['GOOD', 'BRUISE', 'LOW_FLOW', 'INFECTED'] &&
+        data.complications is string && data.complications.size() <= 300 &&
+        data.clinicalNotes is string && data.clinicalNotes.size() <= 500 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMedication(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.patientId) &&
+        data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+        data.drugName is string && data.drugName.size() >= 1 && data.drugName.size() <= 100 &&
+        data.dose is string && data.dose.size() >= 1 && data.dose.size() <= 50 &&
+        data.route in ['IV', 'SC', 'PO', 'Dialyzer'] &&
+        data.frequency is string && data.frequency.size() >= 1 && data.frequency.size() <= 60 &&
+        data.timing in ['Pre-HD', 'Intradialytic', 'Post-HD', 'Home'] &&
+        data.active is bool &&
+        data.lastAdministeredDate is string && data.lastAdministeredDate.size() <= 20 &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVital(data, userId) {
+      return data.userId == userId &&
+        isValidId(data.patientId) &&
+        data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+        data.recordedDate is string && data.recordedDate.size() >= 1 && data.recordedDate.size() <= 30 &&
+        data.bpSystolic is int && data.bpSystolic >= 40 && data.bpSystolic <= 300 &&
+        data.bpDiastolic is int && data.bpDiastolic >= 20 && data.bpDiastolic <= 200 &&
+        data.heartRate is int && data.heartRate >= 25 && data.heartRate <= 250 &&
+        data.spo2Percent is int && data.spo2Percent >= 50 && data.spo2Percent <= 100 &&
+        data.weightKg is number && data.weightKg >= 20 && data.weightKg <= 300 &&
+        data.hemoglobinGdl is number && data.hemoglobinGdl >= 0 && data.hemoglobinGdl <= 25 &&
+        data.potassiumMeqL is number && data.potassiumMeqL >= 0 && data.potassiumMeqL <= 12 &&
+        data.phosphorusMgDl is number && data.phosphorusMgDl >= 0 && data.phosphorusMgDl <= 20 &&
+        data.alertLevel in ['NORMAL', 'CAUTION', 'ALERT'] &&
+        data.symptoms is string && data.symptoms.size() <= 250 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/patients/{patientId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(patientId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(patientId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'mrn', 'age', 'sex', 'dryWeightKg',
+                         'accessType', 'accessSite', 'dialyzerType', 'shiftDays', 'shiftTime',
+                         'stationBed', 'targetDurationMin', 'bloodFlowMlMin', 'dialysateFlowMlMin',
+                         'heparinProtocol', 'allergies', 'clinicalStatus', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'mrn', 'age', 'sex', 'dryWeightKg',
+                         'accessType', 'accessSite', 'dialyzerType', 'shiftDays', 'shiftTime',
+                         'stationBed', 'targetDurationMin', 'bloodFlowMlMin', 'dialysateFlowMlMin',
+                         'heparinProtocol', 'allergies', 'clinicalStatus', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPatient(incoming(), userId);
+
+      allow update: if isValidPatient(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(patientId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['clinicalStatus', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'fullName', 'mrn', 'age', 'sex', 'dryWeightKg',
+                           'accessType', 'accessSite', 'dialyzerType', 'shiftDays', 'shiftTime',
+                           'stationBed', 'targetDurationMin', 'bloodFlowMlMin', 'dialysateFlowMlMin',
+                           'heparinProtocol', 'allergies', 'clinicalStatus', 'notes', 'updatedAt'
+                         ])
+                       );
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(sessionId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'patientId', 'patientName', 'stationBed', 'scheduledDate', 'shiftTime',
+                         'status', 'preWeightKg', 'postWeightKg', 'dryWeightKg', 'ufGoalMl', 'ufAchievedMl',
+                         'durationMin', 'bloodFlowMlMin', 'preBpSystolic', 'preBpDiastolic', 'postBpSystolic',
+                         'postBpDiastolic', 'heartRateBpm', 'tempCelsius', 'preBunMgDl', 'postBunMgDl',
+                         'urrPercent', 'spKtv', 'accessCondition', 'complications', 'clinicalNotes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'patientId', 'patientName', 'stationBed', 'scheduledDate', 'shiftTime',
+                         'status', 'preWeightKg', 'postWeightKg', 'dryWeightKg', 'ufGoalMl', 'ufAchievedMl',
+                         'durationMin', 'bloodFlowMlMin', 'preBpSystolic', 'preBpDiastolic', 'postBpSystolic',
+                         'postBpDiastolic', 'heartRateBpm', 'tempCelsius', 'preBunMgDl', 'postBunMgDl',
+                         'urrPercent', 'spKtv', 'accessCondition', 'complications', 'clinicalNotes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSession(incoming(), userId) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/patients/$(incoming().patientId));
+
+      allow update: if isValidSession(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().patientId == existing().patientId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().status in ['SCHEDULED', 'IN_PROGRESS'] &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'stationBed', 'scheduledDate', 'shiftTime', 'status',
+                             'preWeightKg', 'postWeightKg', 'dryWeightKg', 'ufGoalMl', 'ufAchievedMl',
+                             'durationMin', 'bloodFlowMlMin', 'preBpSystolic', 'preBpDiastolic',
+                             'postBpSystolic', 'postBpDiastolic', 'heartRateBpm', 'tempCelsius',
+                             'preBunMgDl', 'postBunMgDl', 'urrPercent', 'spKtv',
+                             'accessCondition', 'complications', 'clinicalNotes', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().status == 'COMPLETED' &&
+                           incoming().status == 'COMPLETED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'preBunMgDl', 'postBunMgDl', 'urrPercent', 'spKtv', 'clinicalNotes', 'updatedAt'
+                           ])
+                         )
+                       );
+    }
+
+    match /users/{userId}/medications/{medicationId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(medicationId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(medicationId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'patientId', 'patientName', 'drugName', 'dose', 'route',
+                         'frequency', 'timing', 'active', 'lastAdministeredDate', 'notes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'patientId', 'patientName', 'drugName', 'dose', 'route',
+                         'frequency', 'timing', 'active', 'lastAdministeredDate', 'notes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMedication(incoming(), userId) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/patients/$(incoming().patientId));
+
+      allow update: if isValidMedication(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(medicationId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().patientId == existing().patientId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastAdministeredDate', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'drugName', 'dose', 'route', 'frequency', 'timing',
+                           'active', 'lastAdministeredDate', 'notes', 'updatedAt'
+                         ])
+                       );
+    }
+
+    match /users/{userId}/vitals/{vitalId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(vitalId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(vitalId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'patientId', 'patientName', 'recordedDate', 'bpSystolic', 'bpDiastolic',
+                         'heartRate', 'spo2Percent', 'weightKg', 'hemoglobinGdl', 'potassiumMeqL',
+                         'phosphorusMgDl', 'alertLevel', 'symptoms', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'patientId', 'patientName', 'recordedDate', 'bpSystolic', 'bpDiastolic',
+                         'heartRate', 'spo2Percent', 'weightKg', 'hemoglobinGdl', 'potassiumMeqL',
+                         'phosphorusMgDl', 'alertLevel', 'symptoms', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVital(incoming(), userId) &&
+                       exists(/databases/$(database)/documents/users/$(userId)/patients/$(incoming().patientId));
+
+      allow update: if isValidVital(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(vitalId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().patientId == existing().patientId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'recordedDate', 'bpSystolic', 'bpDiastolic', 'heartRate', 'spo2Percent',
+                         'weightKg', 'hemoglobinGdl', 'potassiumMeqL', 'phosphorusMgDl',
+                         'alertLevel', 'symptoms', 'updatedAt'
+                       ]);
+    }
+  }
+}

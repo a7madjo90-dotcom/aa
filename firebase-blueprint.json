@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "Patient": {
+      "title": "Patient",
+      "description": "Hemodialysis patient clinical profile, vascular access, and default dialysis prescription.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated clinician UID owning this record." },
+        "fullName": { "type": "string", "description": "Patient full name." },
+        "mrn": { "type": "string", "description": "Medical Record Number." },
+        "age": { "type": "integer", "description": "Patient age in years." },
+        "sex": { "type": "string", "enum": ["M", "F", "Other"] },
+        "dryWeightKg": { "type": "number", "description": "Target dry weight in kilograms." },
+        "accessType": { "type": "string", "enum": ["AVF", "AVG", "CVC"] },
+        "accessSite": { "type": "string", "description": "Anatomical vascular access site." },
+        "dialyzerType": { "type": "string", "description": "Prescribed dialyzer membrane/model." },
+        "shiftDays": { "type": "string", "enum": ["MWF", "TTS", "Daily", "Custom"] },
+        "shiftTime": { "type": "string", "enum": ["Morning", "Afternoon", "Evening"] },
+        "stationBed": { "type": "string", "description": "Assigned dialysis bay or chair." },
+        "targetDurationMin": { "type": "integer", "description": "Prescribed session duration in minutes." },
+        "bloodFlowMlMin": { "type": "integer", "description": "Prescribed blood flow rate (Qb) in mL/min." },
+        "dialysateFlowMlMin": { "type": "integer", "description": "Prescribed dialysate flow rate (Qd) in mL/min." },
+        "heparinProtocol": { "type": "string", "description": "Anticoagulation protocol." },
+        "allergies": { "type": "string", "description": "Known drug or material allergies." },
+        "clinicalStatus": { "type": "string", "enum": ["STABLE", "WATCH", "CRITICAL"] },
+        "notes": { "type": "string", "description": "General clinical notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "fullName", "mrn", "age", "sex", "dryWeightKg",
+        "accessType", "accessSite", "dialyzerType", "shiftDays", "shiftTime",
+        "stationBed", "targetDurationMin", "bloodFlowMlMin", "dialysateFlowMlMin",
+        "heparinProtocol", "allergies", "clinicalStatus", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "DialysisSession": {
+      "title": "DialysisSession",
+      "description": "Scheduled, active, or completed hemodialysis session with vitals, UF, and Kt/V & URR quality metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "stationBed": { "type": "string" },
+        "scheduledDate": { "type": "string", "description": "YYYY-MM-DD date string." },
+        "shiftTime": { "type": "string", "enum": ["Morning", "Afternoon", "Evening"] },
+        "status": { "type": "string", "enum": ["SCHEDULED", "IN_PROGRESS", "COMPLETED", "MISSED"] },
+        "preWeightKg": { "type": "number" },
+        "postWeightKg": { "type": "number" },
+        "dryWeightKg": { "type": "number" },
+        "ufGoalMl": { "type": "integer" },
+        "ufAchievedMl": { "type": "integer" },
+        "durationMin": { "type": "integer" },
+        "bloodFlowMlMin": { "type": "integer" },
+        "preBpSystolic": { "type": "integer" },
+        "preBpDiastolic": { "type": "integer" },
+        "postBpSystolic": { "type": "integer" },
+        "postBpDiastolic": { "type": "integer" },
+        "heartRateBpm": { "type": "integer" },
+        "tempCelsius": { "type": "number" },
+        "preBunMgDl": { "type": "number" },
+        "postBunMgDl": { "type": "number" },
+        "urrPercent": { "type": "number" },
+        "spKtv": { "type": "number" },
+        "accessCondition": { "type": "string", "enum": ["GOOD", "BRUISE", "LOW_FLOW", "INFECTED"] },
+        "complications": { "type": "string" },
+        "clinicalNotes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "patientId", "patientName", "stationBed", "scheduledDate", "shiftTime",
+        "status", "preWeightKg", "postWeightKg", "dryWeightKg", "ufGoalMl", "ufAchievedMl",
+        "durationMin", "bloodFlowMlMin", "preBpSystolic", "preBpDiastolic", "postBpSystolic",
+        "postBpDiastolic", "heartRateBpm", "tempCelsius", "preBunMgDl", "postBunMgDl",
+        "urrPercent", "spKtv", "accessCondition", "complications", "clinicalNotes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MedicationOrder": {
+      "title": "MedicationOrder",
+      "description": "Patient medication order for intradialytic or chronic renal management.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "drugName": { "type": "string" },
+        "dose": { "type": "string" },
+        "route": { "type": "string", "enum": ["IV", "SC", "PO", "Dialyzer"] },
+        "frequency": { "type": "string" },
+        "timing": { "type": "string", "enum": ["Pre-HD", "Intradialytic", "Post-HD", "Home"] },
+        "active": { "type": "boolean" },
+        "lastAdministeredDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "patientId", "patientName", "drugName", "dose", "route",
+        "frequency", "timing", "active", "lastAdministeredDate", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ConditionLog": {
+      "title": "ConditionLog",
+      "description": "Vitals, laboratory checkpoint, and symptom monitoring record for a dialysis patient.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientName": { "type": "string" },
+        "recordedDate": { "type": "string" },
+        "bpSystolic": { "type": "integer" },
+        "bpDiastolic": { "type": "integer" },
+        "heartRate": { "type": "integer" },
+        "spo2Percent": { "type": "integer" },
+        "weightKg": { "type": "number" },
+        "hemoglobinGdl": { "type": "number" },
+        "potassiumMeqL": { "type": "number" },
+        "phosphorusMgDl": { "type": "number" },
+        "alertLevel": { "type": "string", "enum": ["NORMAL", "CAUTION", "ALERT"] },
+        "symptoms": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "patientId", "patientName", "recordedDate", "bpSystolic", "bpDiastolic",
+        "heartRate", "spo2Percent", "weightKg", "hemoglobinGdl", "potassiumMeqL",
+        "phosphorusMgDl", "alertLevel", "symptoms", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Clinician-scoped hemodialysis patient roster."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/DialysisSession" },
+      "description": "Clinician-scoped dialysis session schedules and treatment records."
+    },
+    "/users/{userId}/medications/{medicationId}": {
+      "schema": { "$ref": "#/entities/MedicationOrder" },
+      "description": "Clinician-scoped patient medication orders."
+    },
+    "/users/{userId}/vitals/{vitalId}": {
+      "schema": { "$ref": "#/entities/ConditionLog" },
+      "description": "Clinician-scoped patient vitals and clinical condition checkpoints."
+    }
+  }
+}
